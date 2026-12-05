@@ -137,7 +137,7 @@ function AdditionalActionsRequired (ErrorMessage) {
     token: "Error: " + ErrorMessage + "<br> \
     Picta-FDM:<br><font color='red'>Necesita actualizar su token de acceso a Picta, vea:</font><br> \
     <a href='https://github.com/Spheres-cu/picta-fdm/blob/main/README.es.md#el-sitio-picta-cierra-la-sesi%C3%B3n-del-usuario-tras-realizar-descargas-mediante-el-complemento'> \
-    El sitio (Picta) cierra la sesii&oacute;n del usuario</a>",
+    El sitio (Picta) cierra la sesi&oacute;n del usuario</a>",
   }
 
   const YoutubeError = [
