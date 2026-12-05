@@ -293,7 +293,7 @@ Cree un archivo con el nombre de `Set-PictaToken.ps1` y pegue el código anterio
 ```
 
 donde `el_token_copiado` es el token que copió del **Token inspector** del paso `#2`  
-*Nota*: Como mejor alternativa puede pasar ese código a su archivo de perfil de su PowerShell como una función de forma tal que se ejecute en cualquier ventana de consola de pwsh, más detalles de como hacerlo: [Crear perfil de PowerShell](https://learn.microsoft.com/es-es/powershell/module/microsoft.powershell.core/about/about_profiles?view=powershell-7.6) la función quedaría como:  
+*Nota*: Como mejor alternativa puede pasar ese código a su archivo de perfil de PowerShell como una función de forma tal que se ejecute en cualquier ventana de consola de pwsh, más detalles de como hacerlo: [Crear perfil de PowerShell](https://learn.microsoft.com/es-es/powershell/module/microsoft.powershell.core/about/about_profiles?view=powershell-7.6) la función quedaría como:  
 
 ```powershell
 function Set-PictaToken {
