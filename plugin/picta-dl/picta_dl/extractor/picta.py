@@ -163,12 +163,14 @@ class PictaIE(PictaBaseIE):
                 token_auth = token_cache
                 token_auth['expires_in'] = time.time() + 36000
                 self.cache.store(self._NETRC_MACHINE, username, token_auth)
-            elif not valid_token:
+            elif token is not None:
                 raise ExtractorError('The user token is invalid or expired', expected=True)
-        else:
-            if not token_cache:
+            else:
                 self.cache.remove()
+                token_auth = self._get_access_token(username, password)
+        elif not valid_token or not token_cache:
             token_auth = self._get_access_token(username, password)
+
         if token_auth:
             self._access_token = token_auth['access_token']
             self._refresh_token = token_auth['refresh_token']
