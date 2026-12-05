@@ -191,7 +191,7 @@ Have fun, download, good luck, give me a star! :wink:
 
 ## Troubleshooting
 
-### HTTP Error 404: Not Found
+### HTTP Error 404: Not Found (for Picta downloads)
 
 Some media playlist can have error like "Not Found". This can be because the content of the media was erase or for some error  when was uploaded to [www.picta.cu](https://www.picta.cu). That case you will see a error message: "Error HTTP Error 404: Not Found"
 
@@ -210,3 +210,7 @@ Sometimes you can get HTTP Error 403 or 429 from Youtube because the requests ra
 For the use of the web browser cookies don't work well in chromium-based browser in Windows so I recommend use firefox instead.
 
 With Linux in almost any web browser work that's feature: brave, firefox, chrome, chromium, edge, opera, safari, vivaldi, whale.
+
+### The site (Picta) close the user session after downloads with the plugin
+
+For resolve this issue see: [El sitio (Picta) cierra la sesión del usuario...](https://github.com/Spheres-cu/picta-fdm/blob/main/README.es.md#el-sitio-picta-cierra-la-sesi%C3%B3n-del-usuario-tras-realizar-descargas-mediante-el-complemento)
