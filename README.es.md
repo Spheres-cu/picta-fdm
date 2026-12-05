@@ -218,3 +218,143 @@ A veces puedes obtener el error HTTP 403 0 429 de Youtube debido al sobre paso d
 El uso de cookies del navegador web no funciona bien en los navegadores basados ​​en Chrome en Windows, por lo que recomiendo utilizar Firefox en su lugar.
 
 Con Linux, esta característica funciona en casi cualquier navegador web: Brave, Firefox, Chrome, Chrome, Edge, Opera, Safari, Vivaldi, Whale.
+
+### El sitio (Picta) cierra la sesión del usuario tras realizar descargas mediante el complemento
+
+Puede ocurrir que tras descargas con el plugin Picta cierre la sesión del navegador, esto se debe a que Picta genera un token de acceso único por dispositivo y al acceder con el plugin se crea un nuevo token que invalida el del navegador, para resolver este problema debe seguir los siguientes pasos:
+
+1. Instalar una extensión en el navegador que le permita obtener su **token de acceso** y copiar este en el archivo de configuración de yt-dlp tal y como se explica en la [guía de instalación](https://github.com/Spheres-cu/picta-fdm/blob/main/README.es.md#instalaci%C3%B3n).  
+La extensión se llama: ***Token Devtools Inspector*** la cual se encuentra disponible para navegadores chromium (Chrome, Brave, Edge, etc.) en la [*Web Store*](https://chromewebstore.google.com/category/extensions?utm_source=ext_sidebar&hl=es):
+Enlace: [**Token Devtools Inspector**](https://chromewebstore.google.com/detail/token-devtools-inspector/enlnbonndfjonmelmplbmgnobjffbhoj?hl=es).  
+Y para Firefox: [**Token Devtools Inspector**](https://addons.mozilla.org/es-MX/firefox/addon/token-devtools-inspector/).
+
+2. Después de instalada debe acceder al sitio de [Picta](https://www.picta.cu) y abrir las opciones de desarrollador en su navegador con la combinación de las teclas: ***Control (ctrl) + Mayúsculas (shift) + i*** e ir a la pestaña de: **Token inspector** donde encontrará varios botones con el texto ***Copy token***, de un clic para copiar el **token** en cualquiera de ellos.  
+Nota: Si la pestaña de **Token inspector** le aparece vacía refresque la página con F5.  
+![Token inspector](https://github.com/Spheres-cu/picta-fdm/blob/main/.pictures/token_inspector.png?raw=true)
+
+3. Usar un script (PowerShell para Windows ó Bash para Linux) para pasar el **token** a su archivo de configuración (config) como argumento:  
+`--extractor-args "picta:token=<token_copiado>"`  
+Para facilitarle este proceso hay dos scripts uno para Windows y otro para Linux los cuales le agregan el argumento de token a su archivo de configuracion:  
+***Windows (PowerShell)***:
+
+```powershell
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true, Position = 0)]
+    [string]$Token
+)
+
+$ErrorActionPreference = 'Stop'
+$configDir  = Join-Path $env:APPDATA 'yt-dlp'
+$configFile = Join-Path $configDir 'config'
+
+try {
+    if (-not (Test-Path $configDir)) {
+        throw "No config directory found"
+    }
+    if (-not (Test-Path $configFile)) {
+        throw "No config file found"
+    }
+
+    $lines = @()
+    $lines = Get-Content -LiteralPath $configFile
+
+    $pictaPattern = '^\s*--extractor-args\s+[''"]?picta:'
+    $newLine      = '--extractor-args "picta:token={0}"' -f $Token
+
+    $found = $false
+    $output = foreach ($line in $lines) {
+        if ($line -match $pictaPattern) {
+            if (-not $found) {
+                $newLine
+                $found = $true
+            }
+        } else {
+            $line
+        }
+    }
+
+    if (-not $found) {
+        $output = @($output) + $newLine
+    }
+
+    $output | Set-Content -LiteralPath $configFile -Encoding utf8
+
+    Write-Host "Updated '$configFile' with picta token."
+} catch {
+    throw "$($_.Exception.Message)"
+}
+```
+
+Cree un archivo con el nombre de `Set-PictaToken.ps1` y pegue el código anterior abra una ventana de consola de PowerShell (pwsh) (ojo no de Windows CMD) y ejecute:  
+
+```powershell
+.\Set-PictaToken.ps1 -Token <el_token_copiado>
+```
+
+donde `el_token_copiado` es el token que copió del **Token inspector** del paso `#2`  
+*Nota*: Como mejor alternativa puede pasar ese código a su archivo de perfil de su PowerShell como una función de forma tal que se ejecute en cualquier ventana de consola de pwsh, más detalles de como hacerlo: [Crear perfil de PowerShell](https://learn.microsoft.com/es-es/powershell/module/microsoft.powershell.core/about/about_profiles?view=powershell-7.6) la función quedaría como:  
+
+```powershell
+function Set-PictaToken {
+# Aquí ponga el código anterior
+...
+}
+```
+
+***Linux (Bash)***:  
+Para el caso de Linux un script similar le ayudaría a crear el argumento con el token:  
+
+```shell
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+if [ "$#" -ne 1 ] || [ -z "${1:-}" ]; then
+    echo "Usage: $0 <TOKEN>" >&2
+    exit 1
+fi
+
+TOKEN="$1"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/yt-dlp"
+CONFIG_FILE="$CONFIG_DIR/config"
+
+NEW_LINE="--extractor-args \"picta:token=${TOKEN}\""
+
+PICTA_PATTERN='^[[:space:]]*--extractor-args[[:space:]]+['"'"'"]?picta:'
+
+TMP_FILE="$(mktemp)"
+trap 'rm -f "$TMP_FILE"' EXIT
+
+found=0
+while IFS= read -r line || [ -n "$line" ]; do
+    if [[ "$line" =~ $PICTA_PATTERN ]]; then
+        if [ "$found" -eq 0 ]; then
+            printf '%s\n' "$NEW_LINE" >> "$TMP_FILE"
+            found=1
+        fi
+    else
+        printf '%s\n' "$line" >> "$TMP_FILE"
+    fi
+done < "$CONFIG_FILE"
+
+if [ "$found" -eq 0 ]; then
+    printf '%s\n' "$NEW_LINE" >> "$TMP_FILE"
+fi
+
+mv "$TMP_FILE" "$CONFIG_FILE"
+echo "Updated '$CONFIG_FILE' with picta token."
+```
+
+Cree un archivo con el nombre de `Set-PictaToken.sh` y pegue el código anterior, abra una ventana de shell de Linux y ejecute:  
+
+```shell
+./Set-PictaToken.sh <el_token_copiado>
+```
+
+> **Nota:** Cada token que le genera el sitio web de Picta dura alrededor de 10 horas y cuando este se guarda con el plugin: picta-fdm después de haber realizado una descarga este le asigna el ese mismo tiempo de uso y es leído desde una caché por ese período pero cuando se vence el tiempo le saldrá un error en FDM (Free Download Manager) pidiéndole que renueve el token de acceso por tanto debe ejecutar los pasos `#2` y `#3` para actualizarlo.
+
+Si no desea usar este método simplemente no agregue nada al archivo de configuración, pero cada vez que descargue con el plugin su sesión en el sitio de Picta se cerrará y deberá iniciarla de nuevo para ver el contenido. Si no agrega ese argumento por los scripts o manualmente con el token actualizado no verá un error desde FDM para actualizarlo, pero le ocurrirá lo antes mencionado.
+
+Al igual si ya configuró el argumento de token pero no desea usarlo más pués elimine de su archivo de configuración la línea:  
+`--extractor-args "picta:token=<token>"`
