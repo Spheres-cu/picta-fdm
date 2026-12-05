@@ -148,12 +148,23 @@ class PictaIE(PictaBaseIE):
 
     def _perform_login(self, username, password):
         token_cache = self.cache.load(self._NETRC_MACHINE, username)
+        valid_token = self._valid_token(username, token_cache['access_token']) if token_cache else False
         if (
             token_cache is not None
             and time.time() <= token_cache['expires_in']
-            and self._valid_token(username, token_cache['access_token'])
+            and valid_token
         ):
             token_auth = token_cache
+        elif not valid_token and token_cache:
+            token = self._get_args_token()
+            valid_token = self._valid_token(username, token, 'Checking config token')
+            if (token and valid_token):
+                token_cache['access_token'] = token
+                token_auth = token_cache
+                token_auth['expires_in'] = time.time() + 36000
+                self.cache.store(self._NETRC_MACHINE, username, token_auth)
+            elif not valid_token:
+                raise ExtractorError('The user token is invalid or expired', expected=True)
         else:
             if not token_cache:
                 self.cache.remove()
@@ -163,15 +174,17 @@ class PictaIE(PictaBaseIE):
             self._refresh_token = token_auth['refresh_token']
             self._HEADERS = {'Authorization': f'Bearer {self._access_token}'}
 
-    def _valid_token(self, username, token_cache) -> bool:
+    def _valid_token(self, username, token_cache, note=None) -> bool:
         try:
+            if token_cache is None:
+                return False
             token_response = self._download_json(
                 self.API_BASE_URL + 'usuario/me/?format=json', video_id=None,
-                note='Checking cached token',
+                note=note if note else 'Checking cached token',
                 errnote=False, fatal=False,
                 headers={'Authorization': f'Bearer {token_cache}'},
                 expected_status=True,
-                impersonate=True)
+                impersonate=False)
 
             if token_response:
                 return token_response['username'] == username
@@ -197,7 +210,7 @@ class PictaIE(PictaBaseIE):
                 note='Fetching access token', data=data,
                 headers={'Content-Type': 'application/x-www-form-urlencoded'},
                 fatal=True, expected_status=True,
-                impersonate=True)
+                impersonate=False)
         except ExtractorError as e:
             if isinstance(e.cause, HTTPError) and e.cause.status in (400, 401, 403):
                 resp = self._parse_json(
@@ -219,6 +232,14 @@ class PictaIE(PictaBaseIE):
             return None
 
         return token_cache
+
+    def _get_args_token(self):
+        args = self.get_param('extractor_args', {})
+        picta_args = args.get('picta', {})
+        token = picta_args.get('token')
+        if isinstance(token, list) and token:
+            return token[0]
+        return None
 
     def _real_initialize(self):
         if not self._HEADERS:
