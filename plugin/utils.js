@@ -104,33 +104,67 @@ function parseErrorMessage(log, options = {}) {
     message = message.split(' please report')[0];
   }
 
-  message = message.trim();
   message = message.replace(/\s*\(caused by.*$/, '');
   message = message.replace(/\s*Failed to download MPD manifest:\s*/, '');
   message = message.replace(/\s*Failed to download m3u8 information:\s*/, '');
   message = message.replace(/\s*Unable to download JSON metadata:\s*/, '');
   message = message.replace(/\s*This video is available in\s*.*\./,'.');
   message = message.replace(/:\s*$/, '');
+  message = message.trim();
 
   return message;
 }
 
 function AdditionalActionsRequired (ErrorMessage) {
-  const PictaError = [
-    /This video is only available for registered users/i
-  ]
+  let PictaError = false
+  let AdditionalMessage = ''
+
+  const PictaErrors = new Map([
+    ['login', /This video is only available for registered users/i],
+    ['netrc', /\berror:\s*\.netrc, netrc command and username\/password are mutually exclusive options/i],
+    ['token', /The user token is invalid or expired/i]
+  ])
+  
+  const PictaMessages = {
+    login: "Error: " + ErrorMessage + "<br> \
+    Picta-FDM:<br><font color='red'>Necesita configurar sus credenciales de acceso a Picta, vea:</font><br> \
+    <a href='https://github.com/Spheres-cu/picta-fdm/blob/main/README.es.md#instalaci%C3%B3n'> \
+    Gu&iacute;a de Instalaci&oacute;n</a>",
+    netrc: ErrorMessage + "<br> \
+    Picta-FDM:<br><font color='red'>Revise sus credenciales de acceso del archivo .netrc, vea:</font><br> \
+    <a href='https://github.com/Spheres-cu/picta-fdm/blob/main/README.es.md#instalaci%C3%B3n'> \
+    Gu&iacute;a de Instalaci&oacute;n</a>",
+    token: "Error: " + ErrorMessage + "<br> \
+    Picta-FDM:<br><font color='red'>Necesita actualizar su token de acceso a Picta, vea:</font><br> \
+    <a href='https://github.com/Spheres-cu/picta-fdm/blob/main/README.es.md#el-sitio-picta-cierra-la-sesi%C3%B3n-del-usuario-tras-realizar-descargas-mediante-el-complemento'> \
+    El sitio (Picta) cierra la sesii&oacute;n del usuario</a>",
+  }
 
   const YoutubeError = [
     /Sign in to confirm your age/i,
     /Sign in to confirm.*not a bot/i
   ]
 
-  const IsPictaError = PictaError.some(pattern => pattern.test(ErrorMessage))
   const IsYoutubeError = YoutubeError.some(pattern => pattern.test(ErrorMessage))
 
+  if (IsYoutubeError) {
+    AdditionalMessage = "Picta-FDM:<br><font color='red'>You need allow add-ons use browser cookies.</font> <br> \
+    Please initiate session in YouTube with a compatible browser like Firefox, see:<br> \
+    <a href='https://github.com/Spheres-cu/picta-fdm#allow-add-ons-use-browser-cookies-for-yt-downloads'> \
+    Allow add-ons use browser cookies (for YT downloads)</a>";
+  } else {
+    PictaErrors.forEach((value, key) => {
+      if (value.test(ErrorMessage)) {
+        PictaError = true;
+        AdditionalMessage = PictaMessages[key];
+      }
+    });
+  }
+
   return {
-    IsPictaError: IsPictaError,
-    IsYoutubeError: IsYoutubeError
+    IsPictaError: PictaError,
+    IsYoutubeError: IsYoutubeError,
+    AdditionalMessage: AdditionalMessage
   }
 }
 

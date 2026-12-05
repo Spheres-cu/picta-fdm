@@ -3,7 +3,7 @@
   "author": "https://github.com/Spheres-cu",
   "name": "Picta",
   "description": "Proporciona soporte para la descarga de videos desde los sitios www.picta.cu, Youtube y Facebook.",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "icon": "logo.png",
   "mediaParser": true,
   "mediaListParser": true,
@@ -20,8 +20,10 @@
   ],
   "allowedPaths": [
     "%APPDATA%/yt-dlp",
+    "%USERPROFILE%/.netrc",
     "%USERPROFILE%/.cache/yt-dlp/picta",
     "~/.config/yt-dlp",
+    "~/.netrc",
     "~/.cache/yt-dlp/picta"
   ],
   "scripts": [

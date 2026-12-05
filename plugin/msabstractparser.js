@@ -20,9 +20,6 @@ var msAbstractParser = (function() {
 
             args.push("-J", "--no-warnings");
 
-            if (isYoutubeUrl)
-                args.push("--ignore-config");
-
             let userAgent = obj.userAgent || systemUserAgent;
 
             if (AllowWbCookies && isYoutubeUrl) {
@@ -54,26 +51,19 @@ var msAbstractParser = (function() {
                         try {
                             var PluginError = /\bERROR:\s*(\[(?:picta(?::channel:playlist|:user:playlist)?|youtube|facebook)\])?/i.test(obj.errorOutput);
                             console.log("Plugin Error:", PluginError);
-                            if (PluginError){
+                            if (PluginError) {
                                 let ErrorMessage = isPlaylist ? parseErrorMessage(obj.errorOutput, {removePrefix: false}) : parseErrorMessage(obj.errorOutput);
                                 let RequiredAdditionalAction = AdditionalActionsRequired(ErrorMessage);
                                 let IsPictaError = RequiredAdditionalAction.IsPictaError;
                                 let IsYoutubeError = RequiredAdditionalAction.IsYoutubeError;
-                                let AddtionalErrorMessage = ""
+                                let AdditionalErrorMessage = ""
 
-                                if (IsPictaError) {
-                                    AddtionalErrorMessage = "Picta-FDM:<br><font color='red'>Necesita configurar sus credenciales de acceso a Picta, vea:</font><br> \
-                                    <a href='https://github.com/Spheres-cu/picta-fdm/blob/main/README.es.md#instalaci%C3%B3n'> \
-                                    Gu&iacute;a de Instalaci&oacute;n</a>";
-                                } else if (IsYoutubeError) {
-                                    AddtionalErrorMessage = "Picta-FDM:<br><font color='red'>You need allow add-ons use browser cookies.</font> <br> \
-                                    Please initiate session in YouTube with a compatible browser like Firefox, see:<br> \
-                                    <a href='https://github.com/Spheres-cu/picta-fdm#allow-add-ons-use-browser-cookies-for-yt-downloads'> \
-                                    Allow add-ons use browser cookies (for YT downloads)</a>";
-                                }
-        
+                                if (IsPictaError || IsYoutubeError) {
+                                    AdditionalErrorMessage = RequiredAdditionalAction.AdditionalMessage
+                                } 
+
                                 reject({
-                                    error: AddtionalErrorMessage ? AddtionalErrorMessage : ErrorMessage,
+                                    error: AdditionalErrorMessage ? AdditionalErrorMessage : ErrorMessage,
                                     isParseError: false,
                                     isAdditionalActionsRequiredError: IsPictaError || IsYoutubeError
                                 });
