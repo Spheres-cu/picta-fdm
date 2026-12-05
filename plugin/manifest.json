@@ -3,7 +3,7 @@
   "author": "https://github.com/Spheres-cu",
   "name": "Picta",
   "description": "Proporciona soporte para la descarga de videos desde los sitios www.picta.cu, Youtube y Facebook.",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "icon": "logo.png",
   "mediaParser": true,
   "mediaListParser": true,
