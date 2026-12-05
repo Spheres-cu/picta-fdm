@@ -352,7 +352,7 @@ Cree un archivo con el nombre de `Set-PictaToken.sh` y pegue el código anterior
 ./Set-PictaToken.sh <el_token_copiado>
 ```
 
-> **Nota:** Cada token que le genera el sitio web de Picta dura alrededor de 10 horas y cuando este se guarda con el plugin: picta-fdm después de haber realizado una descarga este le asigna el ese mismo tiempo de uso y es leído desde una caché por ese período pero cuando se vence el tiempo le saldrá un error en FDM (Free Download Manager) pidiéndole que renueve el token de acceso por tanto debe ejecutar los pasos `#2` y `#3` para actualizarlo.
+> **Nota:** Cada token que le genera el sitio web de Picta dura alrededor de 10 horas y cuando este se guarda con el plugin: picta-fdm después de haber realizado una descarga este le asigna ese mismo tiempo de uso y es leído desde una caché por ese período pero cuando se vence el tiempo le saldrá un error en FDM (Free Download Manager) pidiéndole que renueve el token de acceso por tanto debe ejecutar los pasos `#2` y `#3` para actualizarlo.
 
 Si no desea usar este método simplemente no agregue nada al archivo de configuración, pero cada vez que descargue con el plugin su sesión en el sitio de Picta se cerrará y deberá iniciarla de nuevo para ver el contenido. Si no agrega ese argumento por los scripts o manualmente con el token actualizado no verá un error desde FDM para actualizarlo, pero le ocurrirá lo antes mencionado.
 
