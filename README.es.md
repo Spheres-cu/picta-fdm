@@ -358,3 +358,7 @@ Si no desea usar este método simplemente no agregue nada al archivo de configur
 
 Al igual si ya configuró el argumento de token pero no desea usarlo más pués elimine de su archivo de configuración la línea:  
 `--extractor-args "picta:token=<token>"`
+
+### Obtiene el error: `This video is DRM protected`
+
+Puede encontrarse este error a la hora de descargar algún vídeo y significa que el contenido está protegido digitalmente y encriptado, este tipo de contenido no es posible descargarlo con las librerías de YT-DLP ya que ellos defienden que así debe ser y así será por un tema de derechos de autor, así que los contenidos de [Picta](https://www.picta.cu) que se encuentren en este estado han sido protegidos por **PICTA** sea cual sea la fuente de estos y no hay nada más que hacer con eso.
