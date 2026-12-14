@@ -28,6 +28,7 @@ class PictaBaseIE(InfoExtractor):
     _NETRC_MACHINE = 'picta'
     ROOT_BASE_URL = 'https://www.picta.cu/'
     API_BASE_URL = 'https://api.picta.cu/v2/'
+    APIV3_BASE_URL = 'https://api.picta.cu/v3/'
 
     @staticmethod
     def _extract_video(video, video_id=None, require_title=True):
@@ -289,11 +290,11 @@ class PictaIE(PictaBaseIE):
 
         # Fallback: pick largest format that has width/height
         if not width or not height:
-            _formats = info.get('formats') or []
+            formats = info.get('formats') or []
 
             def _fmt_area(f):
                 return (int_or_none(f.get('width')) or 0) * (int_or_none(f.get('height')) or 0)
-            for f in sorted(_formats, key=_fmt_area, reverse=True):
+            for f in sorted(formats, key=_fmt_area, reverse=True):
                 fw = int_or_none(f.get('width'))
                 fh = int_or_none(f.get('height'))
                 if fw and fh:
@@ -641,6 +642,29 @@ class PictaSearchIE(PictaIE, SearchInfoExtractor):
             entries.update({'duration': duration})
             yield entries
 
+    def _search_api_v3(self, query):
+        results = {}
+        search_response = self._download_json(
+            self.APIV3_BASE_URL + 'buscador', query,
+            note=f'Searching: {query}',
+            query={
+                'format': 'json',
+                'q': query,
+                'size': self.PAGE_SIZE},
+            headers=self._HEADERS)
+
+        if (search_response):
+            peliculas = traverse_obj(search_response, ('peliculas'), {list})
+            series = traverse_obj(search_response, ('series'), {list})
+        else:
+            return results
+
+        if (peliculas):
+            results.update({'peliculas': peliculas})
+        if (series):
+            results.update({'series': series})
+        return results
+
     def _search_series_results(self, query):
         serie_search = self._download_json(
             self.API_BASE_URL + 'serie/', query,
@@ -654,7 +678,10 @@ class PictaSearchIE(PictaIE, SearchInfoExtractor):
 
         results = traverse_obj(serie_search, ('results'), {list})
         if not results or not isinstance(results, list):
-            raise ExtractorError(
+            series_search = self._search_api_v3(query)
+            results = traverse_obj(series_search, ('series'), {list})
+            if not results or not isinstance(results, list):
+                raise ExtractorError(
                 f'Could not find search results for query "{query}"', expected=True)
 
         serie_id = traverse_obj(traverse_obj(results, 0), ('pelser_id'), {int_or_none})
@@ -698,32 +725,41 @@ class PictaSearchIE(PictaIE, SearchInfoExtractor):
         next_page = None
         results = None
 
-        for i in itertools.count(1):
-            search_response = self._download_json(
-                self.API_BASE_URL + 'publicacion/', query,
-                note=f'Downloading search page: {i}',
-                query={
-                    'page': i,
-                    'page_size': self.PAGE_SIZE,
-                    'nombre__contains': query,
-                    'format': 'json'},
-                headers=self._HEADERS)
+        search_results = self._search_api_v3(query)
+        if search_results:
+            peliculas = traverse_obj(search_results, ('peliculas'), {list})
+            series = traverse_obj(search_results, ('series'), {list})
+            if (peliculas):
+                yield from self._entries(peliculas)
+            elif (series):
+                yield from self._search_series_results(query)
+        else:
+            for i in itertools.count(1):
+                search_response = self._download_json(
+                    self.API_BASE_URL + 'publicacion/', query,
+                    note=f'Downloading search page: {i}',
+                    query={
+                        'page': i,
+                        'page_size': self.PAGE_SIZE,
+                        'nombre__contains': query,
+                        'format': 'json'},
+                    headers=self._HEADERS)
 
-            results = traverse_obj(search_response, ('results'), {list})
-            if results and isinstance(results, list):
-                yield from self._entries(results)
-            next_page = traverse_obj(search_response, ('next'), {int_or_none})
-            if next_page is None or i >= math.ceil(self._MAX_RESULTS / self.PAGE_SIZE):
-                break
+                results = traverse_obj(search_response, ('results'), {list})
+                if results and isinstance(results, list):
+                    yield from self._entries(results)
+                next_page = traverse_obj(search_response, ('next'), {int_or_none})
+                if next_page is None or i >= math.ceil(self._MAX_RESULTS / self.PAGE_SIZE):
+                    break
 
-        if not results:
-            yield from self._search_series_results(query)
+            if not results:
+                yield from self._search_series_results(query)
 
     def _real_extract(self, url):
         prefix, query = self._match_valid_url(url).group('prefix', 'query')
         parse_query = urllib.parse.unquote_plus(query)
 
-        if prefix == '':
+        if not prefix:
             return self._get_n_results(parse_query, 1)
         elif prefix == 'all':
             return self._get_n_results(parse_query, self._MAX_RESULTS)
