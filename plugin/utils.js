@@ -116,14 +116,15 @@ function parseErrorMessage(log, options = {}) {
 }
 
 function AdditionalActionsRequired (ErrorMessage) {
-  let PictaError = false
-  let AdditionalMessage = ''
+  let PictaError = false;
+  let YTError = false;
+  let AdditionalMessage = '';
 
   const PictaErrors = new Map([
     ['login', /This video is only available for registered users/i],
     ['netrc', /\berror:\s*\.netrc, netrc command and username\/password are mutually exclusive options/i],
     ['token', /The user token is invalid or expired/i]
-  ])
+  ]);
   
   const PictaMessages = {
     login: "Error: " + ErrorMessage + "<br> \
@@ -138,32 +139,50 @@ function AdditionalActionsRequired (ErrorMessage) {
     Picta-FDM:<br><font color='red'>Necesita actualizar su token de acceso a Picta, vea:</font><br> \
     <a href='https://github.com/Spheres-cu/picta-fdm/blob/main/README.es.md#el-sitio-picta-cierra-la-sesi%C3%B3n-del-usuario-tras-realizar-descargas-mediante-el-complemento'> \
     El sitio (Picta) cierra la sesi&oacute;n del usuario</a>",
-  }
+  };
 
-  const YoutubeError = [
-    /Sign in to confirm your age/i,
-    /Sign in to confirm.*not a bot/i
-  ]
+  const YTErrors = new Map([
+    ['age', /Sign in to confirm your age/i],
+    ['bot', /Sign in to confirm.*not a bot/i],
+    ['cookies', /\bERROR:\s*could not find\s*.*cookies database/i]
+  ]);
 
-  const IsYoutubeError = YoutubeError.some(pattern => pattern.test(ErrorMessage))
-
-  if (IsYoutubeError) {
-    AdditionalMessage = "Picta-FDM:<br><font color='red'>You need allow add-ons use browser cookies.</font> <br> \
+  const YTMessages = {
+    age: "Picta-FDM:<br><font color='red'>You need allow add-ons use browser cookies.</font><br> \
+    YouTube need confirm you have a allowed age for then content so need check yours cookies session<br> \
     Please initiate session in YouTube with a compatible browser like Firefox, see:<br> \
     <a href='https://github.com/Spheres-cu/picta-fdm#allow-add-ons-use-browser-cookies-for-yt-downloads'> \
-    Allow add-ons use browser cookies (for YT downloads)</a>";
-  } else {
+    Allow add-ons use browser cookies (for YT downloads)</a>",
+    bot: "Picta-FDM:<br><font color='red'>You need allow add-ons use browser cookies.</font><br> \
+    YouTube need confirm you are not a bot so need check yours cookies session<br> \
+    Please initiate session in YouTube with a compatible browser like Firefox, see:<br> \
+    <a href='https://github.com/Spheres-cu/picta-fdm#allow-add-ons-use-browser-cookies-for-yt-downloads'> \
+    Allow add-ons use browser cookies (for YT downloads)</a>",
+    cookies: "Picta-FDM:<br><font color='red'>You need use a compatible browser for extract cookies.</font> <br> \
+    Please, install one and initiate session in YouTube <br>or disabled the option: <b><i>Allow add-ons use browser cookies</i></b>, see:<br> \
+    <a href='https://github.com/Spheres-cu/picta-fdm#allow-add-ons-use-browser-cookies-for-yt-downloads'> \
+    Allow add-ons use browser cookies (for YT downloads)</a>"
+  };
+
+  YTErrors.forEach((value, key) => {
+    if (value.test(ErrorMessage)) {
+      YTError = true;
+      AdditionalMessage = YTMessages[key];
+    }
+  });
+
+  if (!YTError) {
     PictaErrors.forEach((value, key) => {
       if (value.test(ErrorMessage)) {
         PictaError = true;
         AdditionalMessage = PictaMessages[key];
       }
     });
-  }
+  };
 
   return {
     IsPictaError: PictaError,
-    IsYoutubeError: IsYoutubeError,
+    IsYoutubeError: YTError,
     AdditionalMessage: AdditionalMessage
   }
 }
